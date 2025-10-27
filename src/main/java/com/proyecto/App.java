@@ -5,18 +5,51 @@ import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Scanner;
 
 
 public class App 
 {
     public static void main( String[] args )
     {
-        String direccion = "Pasaje Dante 572";
-        String telefono = "3585624401";
+        Scanner sc = new Scanner(System.in);
 
-        insertarUsuario(direccion, telefono);
-        eliminarReclamo(1); 
-        listarReclamos(2);
+        System.out.println("=== MENÚ PRINCIPAL ===");
+        System.out.println("1. Insertar usuario");
+        System.out.println("2. Eliminar reclamo");
+        System.out.println("3. Listar reclamos");
+        System.out.print("Seleccione una opción: ");
+        int opcion = sc.nextInt();
+        sc.nextLine(); // limpiar el buffer
+
+        switch (opcion) {
+            case 1:
+                System.out.print("Ingrese la dirección del usuario: ");
+                String direccion = sc.nextLine();
+
+                System.out.print("Ingrese el teléfono del usuario: ");
+                String telefono = sc.nextLine();
+
+                insertarUsuario(direccion, telefono);
+                break;
+
+            case 2:
+                System.out.print("Ingrese el número del reclamo a eliminar: ");
+                int nroReclamo = sc.nextInt();
+                eliminarReclamo(nroReclamo);
+                break;
+
+            case 3:
+                System.out.print("Ingrese el número del usuario para listar reclamos: ");
+                int nroUsuario = sc.nextInt();
+                listarReclamos(nroUsuario);
+                break;
+
+            default:
+                System.out.println("Opción inválida.");
+        }
+
+        sc.close();
     }
 
     public static void insertarUsuario(String direccion, String telefono){
