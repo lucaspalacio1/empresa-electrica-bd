@@ -13,64 +13,131 @@ public class App
     public static void main( String[] args )
     {
         Scanner sc = new Scanner(System.in);
+        int opcion;
 
-        System.out.println("=== MENÚ PRINCIPAL ===");
-        System.out.println("1. Insertar usuario");
-        System.out.println("2. Eliminar reclamo");
-        System.out.println("3. Listar reclamos");
-        System.out.print("Seleccione una opción: ");
-        int opcion = sc.nextInt();
-        sc.nextLine(); // limpiar el buffer
+        do {
+            System.out.println("\n=== MENÚ PRINCIPAL ===");
+            System.out.println("1. Registrar usuario (persona o empresa)");
+            System.out.println("2. Eliminar reclamo");
+            System.out.println("3. Listar reclamos por usuario");
+            System.out.println("4. Salir");
+            System.out.print("Seleccione una opción: ");
+            opcion = sc.nextInt();
+            sc.nextLine();
 
-        switch (opcion) {
-            case 1:
-                System.out.print("Ingrese la dirección del usuario: ");
-                String direccion = sc.nextLine();
+            switch (opcion) {
+                case 1:
+                    registrarUsuario(sc);
+                    break;
+                case 2:
+                    System.out.print("Ingrese el número de reclamo a eliminar: ");
+                    int nroReclamo = sc.nextInt();
+                    eliminarReclamo(nroReclamo);
+                    break;
+                case 3:
+                    System.out.print("Ingrese el número de usuario: ");
+                    int nroUsuario = sc.nextInt();
+                    listarReclamos(nroUsuario);
+                    break;
+                case 4:
+                    System.out.println("Saliendo del programa...");
+                    break;
+                default:
+                    System.out.println("Opción inválida.");
+            }
 
-                System.out.print("Ingrese el teléfono del usuario: ");
-                String telefono = sc.nextLine();
-
-                insertarUsuario(direccion, telefono);
-                break;
-
-            case 2:
-                System.out.print("Ingrese el número del reclamo a eliminar: ");
-                int nroReclamo = sc.nextInt();
-                eliminarReclamo(nroReclamo);
-                break;
-
-            case 3:
-                System.out.print("Ingrese el número del usuario para listar reclamos: ");
-                int nroUsuario = sc.nextInt();
-                listarReclamos(nroUsuario);
-                break;
-
-            default:
-                System.out.println("Opción inválida.");
-        }
+        } while (opcion != 4);
 
         sc.close();
     }
 
-    public static void insertarUsuario(String direccion, String telefono){
+    public static void registrarUsuario(Scanner sc) {
+        System.out.println("\n--- Registrar Usuario ---");
+        System.out.print("Dirección: ");
+        String direccion = sc.nextLine();
+        System.out.print("Teléfono: ");
+        String telefono = sc.nextLine();
 
-        //Consulta SQL
-        String sql = "INSERT INTO Usuario(direccion, telefono) VALUES (?, ?)";
+        int nroUsuario = insertarUsuario(direccion, telefono);
+        if (nroUsuario == -1) return;
 
-        try (Connection conn = DBConnection.getConnection(); 
-            PreparedStatement ps = conn.prepareStatement(sql)) {
+        System.out.println("¿Qué tipo de usuario desea registrar?");
+        System.out.println("1. Persona");
+        System.out.println("2. Empresa");
+        int tipo = sc.nextInt();
+        sc.nextLine(); 
 
-            //Parametros
+        if (tipo == 1) {
+            System.out.print("DNI: ");
+            int dni = sc.nextInt();
+            sc.nextLine();
+            insertarPersona(nroUsuario, dni);
+
+        } else if (tipo == 2) {
+            System.out.print("CUIT: ");
+            String cuit = sc.nextLine();
+            System.out.print("Capacidad instalada: ");
+            int capacidad = sc.nextInt();
+            insertarEmpresa(nroUsuario, cuit, capacidad);
+        } else {
+            System.out.println("Tipo inválido.");
+        }
+    }
+
+
+    public static int insertarUsuario(String direccion, String telefono) {
+        String sql = "INSERT INTO Usuario (direccion, telefono) VALUES (?, ?)";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql, PreparedStatement.RETURN_GENERATED_KEYS)) {
+
             ps.setString(1, direccion);
             ps.setString(2, telefono);
+            ps.executeUpdate();
 
-            //Ejecucion
-            int filas = ps.executeUpdate();
-            System.out.println("Se insertaron " + filas + " filas(s) correctamente.");
-            
+            try (ResultSet rs = ps.getGeneratedKeys()) {
+                if (rs.next()) {
+                    int idGenerado = rs.getInt(1);
+                    System.out.println("Usuario registrado con ID: " + idGenerado);
+                    return idGenerado;
+                }
+            }
+
         } catch (SQLException e) {
             System.err.println("Error al insertar usuario: " + e.getMessage());
+        }
+        return -1;
+    }
 
+    public static void insertarPersona(int nroUsuario, int dni) {
+        String sql = "INSERT INTO Persona (nro_usuario, dni) VALUES (?, ?)";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, nroUsuario);
+            ps.setInt(2, dni);
+            ps.executeUpdate();
+
+            System.out.println("Persona registrada correctamente.");
+
+        } catch (SQLException e) {
+            System.err.println("Error al insertar persona: " + e.getMessage());
+        }
+    }
+
+    public static void insertarEmpresa(int nroUsuario, String cuit, int capacidad) {
+        String sql = "INSERT INTO Empresa (nro_usuario, cuit, capacidad_instalada) VALUES (?, ?, ?)";
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, nroUsuario);
+            ps.setString(2, cuit);
+            ps.setInt(3, capacidad);
+            ps.executeUpdate();
+
+            System.out.println("Empresa registrada correctamente.");
+
+        } catch (SQLException e) {
+            System.err.println("Error al insertar empresa: " + e.getMessage());
         }
     }
 
