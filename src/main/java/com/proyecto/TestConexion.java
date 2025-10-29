@@ -7,9 +7,9 @@ public class TestConexion {
         Connection conn = DBConnection.getConnection();
 
         if (conn != null) {
-            System.out.println("✅ La conexión a la base de datos funciona correctamente.");
+            System.out.println("La conexión a la base de datos funciona correctamente.");
         } else {
-            System.out.println("❌ No se pudo establecer la conexión.");
+            System.out.println("No se pudo establecer la conexión.");
         }
     }
 }
